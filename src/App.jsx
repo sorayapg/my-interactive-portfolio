@@ -34,6 +34,7 @@ import Login from './pages/Login';
 // Importar infraestructura del Sandbox
 import { ServiceProvider } from './context/ServiceContext';
 import * as mockService from './services/mockService';
+import { LanguageProvider } from './i18n/LanguageContext';
 
 // NOTA: Si ves errores de importación, haz: npm run dev (reiniciar servidor)
 
@@ -59,7 +60,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         {/* Ruta pública del portfolio */}
-        <Route path="/" element={<PublicLayout />} />
+        <Route path="/" element={<LanguageProvider><PublicLayout /></LanguageProvider>} />
         
         {/* Ruta de login */}
         <Route path="/login" element={<Login />} />
@@ -105,11 +106,13 @@ function App() {
         <Route
           path="/sandbox/portfolio"
           element={
-            <ServiceProvider service={mockService} isDemo={true}>
-              <About />
-              <Certifications />
-              <Projects />
-            </ServiceProvider>
+            <LanguageProvider>
+              <ServiceProvider service={mockService} isDemo={true}>
+                <About />
+                <Certifications />
+                <Projects />
+              </ServiceProvider>
+            </LanguageProvider>
           }
         />
       </Routes>
