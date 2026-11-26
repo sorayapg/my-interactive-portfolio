@@ -252,3 +252,85 @@ Continuar la adaptación progresiva del Portfolio al modelo basado en `ServicePr
 #### Resultado obtenido
 
 El Sandbox continúa evolucionando reutilizando componentes reales del Portfolio. La sección de Proyectos pasa a ser compartida entre el Portfolio Real y el Sandbox, cambiando únicamente la fuente de datos mediante `ServiceProvider`.
+
+---
+
+## Internacionalización (i18n) — Portfolio multilingüe ES/EN
+
+Nueva línea de evolución, independiente del Sandbox (que queda temporalmente pausado en la Fase 5). Objetivo final: que cualquier visitante pueda consultar el Portfolio público íntegramente en español o en inglés, tanto en los textos estáticos de la interfaz como en los contenidos dinámicos gestionados desde el CMS. Español como idioma predeterminado; arquitectura preparada para añadir más idiomas y para internacionalizar el CMS en una etapa posterior.
+
+La numeración de las fases de i18n es independiente de la del Sandbox.
+
+**Etapas**:
+- **Etapa 1 — Portfolio público** (en curso).
+- **Etapa 2 — CMS** (pendiente): gestión de contenidos en ambos idiomas desde el panel de administración. No se aborda hasta que la Etapa 1 esté implementada, validada y documentada.
+
+**Decisiones de arquitectura aprobadas para toda la evolución**:
+- Solución propia ligera, sin instalar dependencias ni incorporar `react-i18next`. La API `t('clave')` es compatible con i18next por si en el futuro se decide migrar.
+- `LanguageContext` completamente independiente de `ServiceContext`: no conoce ni condiciona el origen de los datos (`contentService` / `mockService`).
+- Español por defecto, inglés como segundo idioma, diccionarios independientes por idioma.
+- Persistencia de la preferencia mediante `localStorage`, con validación y manejo de errores.
+- Contenidos dinámicos: el español permanece en los campos actuales de cada documento (sin migraciones) y las traducciones se añaden de forma aditiva en `translations.<idioma>` (por ejemplo `translations.en.title`). Es el contrato futuro; **todavía no se ha aplicado a ningún documento de Firestore**.
+- Se reutilizan los componentes existentes: no se duplican componentes, páginas ni lógica por idioma.
+- Cambiar de idioma es un re-render, sin volver a consultar datos: cada documento ya contiene todos sus idiomas.
+
+### Fase 1 · Infraestructura de internacionalización
+
+**Objetivo**: crear la base técnica multilingüe (contexto de idioma, diccionarios y helper de contenidos traducibles) sin introducir cambios visuales y sin habilitar todavía el selector de idioma ni traducir ningún componente.
+
+**Decisiones**:
+- `LanguageProvider` se limita al Portfolio público (`/`) y a `/sandbox/portfolio`. El CMS real (`/admin`), el Demo CMS (`/demo`) y el Login (`/login`) quedan fuera del provider y siguen mostrándose en español durante esta primera etapa. Así tampoco modifican `<html lang>`. Decisión aprobada expresamente. Cuando se aborde la Etapa 2, bastará con ampliar el alcance del provider.
+- Fuera de un `LanguageProvider`, `useLanguage()` devuelve el idioma predeterminado (`es`) y un `setLang` sin efecto, de modo que cualquier componente puede usar el hook sin romper las rutas que no tienen provider.
+- `localize()` es una función pura, no destructiva, con lista explícita de campos permitidos (`fields`): una traducción nunca puede sobrescribir campos como `id`, `order` o `visible`.
+- Se mantiene el patrón del proyecto de exportar el hook junto al provider (igual que `ServiceContext.jsx` con `useService`).
+
+**Funcionamiento**:
+- **`LanguageContext`** — exporta `LanguageProvider`, `useLanguage()` y las constantes `DEFAULT_LANGUAGE` (`'es'`), `SUPPORTED_LANGUAGES` (`['es', 'en']`) y `LANGUAGE_STORAGE_KEY` (`'portfolio.lang'`).
+- **`useLanguage()`** — devuelve `{ lang, setLang, t, supportedLanguages }`.
+  - `setLang(idioma)` ignora cualquier valor no soportado (incluidas claves del prototipo como `__proto__` o `constructor`).
+  - `t('seccion.clave')` busca la clave en el idioma activo; si no existe (o está vacía) usa el español; si tampoco existe devuelve la propia clave.
+- **`localize(item, lang, fields)`** — devuelve una copia superficial de `item` en la que cada campo de `fields` se sustituye por `item.translations[lang][campo]` si existe. Fallback por campo, no por documento: una traducción ausente, `null`, cadena vacía o solo con espacios, o array vacío, conserva el valor base en español. Los valores `0` y `false` son válidos. No muta el objeto original, y devuelve tal cual lo que no sea un objeto (`null`, `undefined`, cadenas, arrays). Sin lista `fields`, no sustituye nada.
+- **Diccionarios `es.js` / `en.js`** — de momento solo contienen la sección `language` (`label` y nombres de idioma). Se ampliarán fase a fase manteniendo las mismas claves en ambos idiomas.
+- **Persistencia** — el idioma inicial se lee de forma síncrona de `localStorage` (sin parpadeo en español) y se valida contra los idiomas soportados. Si el valor es desconocido o corrupto, o `localStorage` lanza una excepción (modo privado, acceso bloqueado, cuota llena), se usa `es` sin errores y el idioma sigue aplicándose durante la sesión. Un valor ajeno almacenado no se sobrescribe hasta que se llame a `setLang`.
+- **`<html lang>`** — el provider lo mantiene sincronizado con el idioma activo y lo restaura al desmontarse (navegación SPA hacia rutas sin provider).
+
+**Archivos creados**:
+- `src/i18n/LanguageContext.jsx`
+- `src/i18n/localize.js`
+- `src/i18n/locales/es.js`
+- `src/i18n/locales/en.js`
+
+**Archivos modificados**:
+- `src/App.jsx` — importado `LanguageProvider`; envuelve la ruta `/` y la ruta `/sandbox/portfolio` (por fuera del `ServiceProvider` existente, que no cambia). +9 / −6 líneas.
+
+**No modificados**: `contentService.js`, `mockService.js`, `serviceFactory.js`, `ServiceContext.jsx`, ningún componente del Portfolio ni del CMS, Firestore (datos, estructura y reglas) ni `package.json` / `package-lock.json`. No se ha instalado ninguna dependencia.
+
+**Validaciones realizadas**:
+- **Build de producción** (`npm run build`) correcto: 757 módulos (antes 754). JS 870,87 → 871,91 kB (gzip 219,64 → 220,17 kB); CSS sin cambios (57,40 kB). Sin warnings nuevos: el aviso de chunks >500 kB y el de `browserslist` ya existían antes de la fase.
+- **Pilares del proyecto** (servidor de desarrollo, navegador integrado): se capturó una huella (hash SHA-1 del `innerHTML` de `#root`) de `/`, `/sandbox/portfolio`, `/demo`, `/admin` y `/login` antes y después de los cambios. Los hashes son idénticos en las cinco rutas, y sin errores ni warnings en la consola del navegador.
+  - `/` (Portfolio Real): sin cambios.
+  - `/sandbox/portfolio` (Sandbox): sin cambios.
+  - `/demo` (Demo CMS): sin cambios, y `<html lang>` permanece en `es`.
+  - `/admin` **sin autenticación**: redirige a `/`, igual que antes de la fase.
+  - `/login`: sin cambios, y `<html lang>` permanece en `es`.
+  - Con `en` almacenado manualmente en `localStorage`: `/` y `/sandbox/portfolio` pasan a `<html lang="en">` con el DOM idéntico (todavía ningún componente consume el idioma); `/demo` y `/login` siguen en `es`; la navegación SPA de `/` a `/login` restaura `<html lang>` a `es`. (`/admin` sin sesión muestra `en` únicamente porque redirige a `/`.)
+- **Contexto de idioma y persistencia** (arnés temporal fuera de `src/`, ya eliminado): idioma inicial `es`; `setLang('en')` actualiza `t()`, `<html lang>` y `localStorage`; el idioma se recupera tras recargar; fuera del provider `useLanguage()` devuelve `es` y `setLang` no tiene efecto; claves de `t()` inexistentes devuelven la propia clave; con el provider bajo `StrictMode` no hay efectos duplicados incorrectos.
+- **Valores no soportados o corruptos**: con `fr`, cadena vacía, `{"bad`, `EN`, `constructor`, `__proto__` y `toString` almacenados se usa `es`; `setLang` ignora `fr`, `undefined`, `__proto__` y `constructor`.
+- **`localStorage` no disponible**: sin errores de página y con el idioma funcionando durante la sesión en tres escenarios: getter de `localStorage` que lanza, `getItem`/`setItem` que lanzan y `setItem` con cuota excedida.
+- **`localize()`** (Node, unas 30 aserciones): traducción aplicada; fallback por campo para valores vacíos, solo espacios, `null` y arrays vacíos; campos fuera de `fields` protegidos; objeto original intacto (incluidos objetos congelados) y resultado como copia; idioma sin traducciones o desconocido (incluido `toString` y `__proto__`) conserva la base; `translations` ausente, `null` o de tipo inválido; entradas no objeto devueltas tal cual; `0` y `false` válidos.
+
+**Problemas preexistentes de configuración de ESLint (no corregidos)**:
+- `npm run lint` falla antes de analizar ningún archivo, tanto antes como después de esta fase: el script usa `--ext`, opción no válida con la configuración flat (`eslint.config.js`), y dicha configuración importa `eslint/config` (propio de ESLint 9) mientras que en `node_modules` hay ESLint 8.57.1 (`package.json` declara `^8.45.0`). Por tanto, el lint oficial del proyecto no se ha podido ejecutar.
+- Queda pendiente decidir en otra evolución si se actualiza ESLint o se adapta la configuración.
+
+**Lint alternativo**:
+- Se ejecutó ESLint 8.57.1 con `ESLINT_USE_FLAT_CONFIG=false` y las reglas equivalentes (`no-unused-vars`, `no-undef`, `react-hooks/rules-of-hooks`, `react-hooks/exhaustive-deps` y `react-refresh/only-export-components` con `allowConstantExport`) sobre `LanguageContext.jsx`, `localize.js`, `es.js`, `en.js` y `App.jsx`. Resultado: 0 errores y 1 warning nuevo de `react-refresh/only-export-components` en `useLanguage`, por exportar el hook junto al componente `LanguageProvider`.
+- Ese mismo warning ya lo produce `ServiceContext.jsx` con `useService` en la misma comprobación, por lo que se mantiene el patrón existente del proyecto en lugar de crear un archivo adicional. No se trata del lint oficial del proyecto.
+
+**Validaciones pendientes** (no realizadas en esta fase):
+- `/admin` **con sesión autenticada**: requiere Google Sign-In con una cuenta autorizada. `AdminLayout` no se ha tocado y queda fuera del provider, pero no se ha abierto con sesión.
+- Otros navegadores: las pruebas se hicieron únicamente en el navegador integrado (Chromium).
+- Build servido: las comprobaciones funcionales se hicieron con el servidor de desarrollo; el build de producción se compiló pero no se ha servido ni probado en ejecución.
+- Selector de idioma, textos estáticos, contenidos dinámicos, CV en inglés y metadatos: fuera del alcance de esta fase.
+
+**Resultado**: infraestructura i18n operativa y aislada, sin cambios visibles. El Portfolio Real, el CMS Real, el Demo CMS y el Sandbox no presentan regresiones en lo comprobado, y el CMS, la Demo y el Login siguen en español. Los servicios, Firestore y las dependencias no se han modificado. Queda lista la base para la Fase 2 (pendiente de definir y aprobar).
