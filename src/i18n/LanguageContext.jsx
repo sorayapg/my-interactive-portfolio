@@ -10,6 +10,12 @@ import en from './locales/en';
  *
  * Fuera de un LanguageProvider, useLanguage() devuelve el idioma predeterminado
  * y un setLang sin efecto, de modo que /admin y /demo siguen en español.
+ *
+ * Prioridad del idioma inicial:
+ *   1. Preferencia manual válida guardada en localStorage  → source 'manual'
+ *   2. Idioma del navegador (solo si autoDetect está activo) → source 'detected'
+ *   3. Español                                               → source 'default'
+ * Solo la elección manual (setLang) se persiste; el idioma detectado no se guarda.
  */
 
 const DICTIONARIES = { es, en };
@@ -17,6 +23,10 @@ const DICTIONARIES = { es, en };
 export const DEFAULT_LANGUAGE = 'es';
 export const SUPPORTED_LANGUAGES = Object.keys(DICTIONARIES);
 export const LANGUAGE_STORAGE_KEY = 'portfolio.lang';
+
+// Desactivada por defecto hasta que todos los contenidos estén traducidos.
+// Se activa con VITE_I18N_AUTODETECT=true (nunca en .env.local: Vite lo carga también en el build).
+export const AUTO_DETECT_ENABLED = import.meta.env.VITE_I18N_AUTODETECT === 'true';
 
 const hasOwn = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 
@@ -26,10 +36,39 @@ const isSupportedLanguage = (value) => typeof value === 'string' && hasOwn(DICTI
 const readStoredLanguage = () => {
   try {
     const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    return isSupportedLanguage(stored) ? stored : DEFAULT_LANGUAGE;
+    return isSupportedLanguage(stored) ? stored : null;
   } catch {
-    return DEFAULT_LANGUAGE;
+    return null;
   }
+};
+
+// Reconoce variantes regionales: 'es-ES', 'es_MX', 'EN-gb' → 'es', 'es', 'en'
+const toPrimaryLanguage = (tag) =>
+  typeof tag === 'string' ? tag.trim().toLowerCase().split(/[-_]/)[0] : '';
+
+// Primer idioma soportado de navigator.languages; navigator.language como alternativa
+const detectBrowserLanguage = () => {
+  try {
+    const { languages, language } = window.navigator;
+    const candidates = [...(Array.isArray(languages) ? languages : []), language];
+    for (const tag of candidates) {
+      const primary = toPrimaryLanguage(tag);
+      if (isSupportedLanguage(primary)) return primary;
+    }
+  } catch {
+    // navigator no disponible: se ignora la detección
+  }
+  return null;
+};
+
+const resolveInitialLanguage = (autoDetect) => {
+  const stored = readStoredLanguage();
+  if (stored) return { lang: stored, source: 'manual' };
+
+  const detected = autoDetect ? detectBrowserLanguage() : null;
+  if (detected) return { lang: detected, source: 'detected' };
+
+  return { lang: DEFAULT_LANGUAGE, source: 'default' };
 };
 
 const lookup = (dictionary, key) => {
@@ -47,6 +86,7 @@ const createTranslator = (lang) => (key) =>
 
 const defaultValue = {
   lang: DEFAULT_LANGUAGE,
+  source: 'default',
   setLang: () => {},
   t: createTranslator(DEFAULT_LANGUAGE),
   supportedLanguages: SUPPORTED_LANGUAGES,
@@ -54,12 +94,12 @@ const defaultValue = {
 
 const LanguageContext = createContext(defaultValue);
 
-export const LanguageProvider = ({ children }) => {
-  const [lang, setLangState] = useState(readStoredLanguage);
+export const LanguageProvider = ({ children, autoDetect = AUTO_DETECT_ENABLED }) => {
+  const [{ lang, source }, setState] = useState(() => resolveInitialLanguage(autoDetect));
 
   const setLang = useCallback((next) => {
     if (!isSupportedLanguage(next)) return;
-    setLangState(next);
+    setState({ lang: next, source: 'manual' });
     try {
       window.localStorage.setItem(LANGUAGE_STORAGE_KEY, next);
     } catch {
@@ -78,8 +118,8 @@ export const LanguageProvider = ({ children }) => {
   }, [lang]);
 
   const value = useMemo(
-    () => ({ lang, setLang, t: createTranslator(lang), supportedLanguages: SUPPORTED_LANGUAGES }),
-    [lang, setLang]
+    () => ({ lang, source, setLang, t: createTranslator(lang), supportedLanguages: SUPPORTED_LANGUAGES }),
+    [lang, source, setLang]
   );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
