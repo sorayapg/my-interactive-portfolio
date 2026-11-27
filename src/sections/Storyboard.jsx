@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import StoryboardModal from '../components/StoryboardModal';
 import { listStorybook } from '../services/contentService';
+import { useLanguage } from '../i18n/LanguageContext';
+import AccentText from '../i18n/AccentText';
 
 // Fallback local — se usa solo si Firestore está vacío
 const VINETAS_FALLBACK = [
@@ -79,6 +81,7 @@ const VINETAS_FALLBACK = [
 ];
 
 function Storyboard() {
+  const { t } = useLanguage();
   const [selectedIndex, setSelectedIndex] = useState(null);
   const [vinetas, setVinetas] = useState(VINETAS_FALLBACK);
 
@@ -99,8 +102,8 @@ function Storyboard() {
     <>
       <section id="storyboard" className="py-14 bg-purple-100 text-gray-800">
         <div className="container mx-auto px-4 text-center">
-          <h2 className="portfolio-title text-center mb-2">Storyboard <span className="portfolio-accent">Kawaii</span> de Soraya</h2>
-          <p className="portfolio-subtitle text-center mb-10">Una aventura front-end</p>
+          <h2 className="portfolio-title text-center mb-2"><AccentText text={t('sections.storyboard.title')} accentClassName="portfolio-accent" /></h2>
+                    <p className="portfolio-subtitle text-center mb-10">{t('sections.storyboard.subtitle')}</p>
 
           {/* Grid: 1 col móvil → 2 sm → 3 md → 4 lg → 5 xl */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
@@ -124,7 +127,7 @@ function Storyboard() {
                 <div className="w-full px-3 py-2 text-left border-t border-white/40">
                   <h3 className="text-[0.85rem] font-semibold text-gray-800 leading-snug mb-1 line-clamp-2">{vineta.title}</h3>
                   <span className="text-xs text-purple-500 font-medium group-hover:underline">
-                    Ver historia →
+                    {t('sections.storyboard.viewStory')}
                   </span>
                 </div>
               </div>

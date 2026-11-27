@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { listCoverLetterCards } from '../services/contentService';
+import { useLanguage } from '../i18n/LanguageContext';
 
 // Fallback local — se usa solo si Firestore esta vacio o falla
 const CARDS_FALLBACK = [
@@ -68,6 +69,7 @@ const _TAILWIND_SAFELIST = [
 ];
 
 const CoverLetter = () => {
+  const { t } = useLanguage();
   const [cards, setCards] = useState(CARDS_FALLBACK);
 
   useEffect(() => {
@@ -140,8 +142,8 @@ const CoverLetter = () => {
   return (
     <section id="cover-letter" className="py-14 bg-pink-50 text-gray-800">
       <div className="container mx-auto px-4 text-center">
-        <h2 className="portfolio-title-gradient mb-3 text-center">Mi Carta de Presentación Kawaii</h2>
-        <p className="portfolio-subtitle text-center mb-12">Aquí vivo, diseño y creo ✨</p>
+        <h2 className="portfolio-title-gradient mb-3 text-center">{t('sections.coverLetter.title')}</h2>
+        <p className="portfolio-subtitle text-center mb-12">{t('sections.coverLetter.subtitle')}</p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center justify-items-center">
           {[...topRow, ...midRow].map((card) => (

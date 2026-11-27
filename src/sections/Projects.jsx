@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useService } from '../context/ServiceContext';
 import ProjectModal from '../components/ProjectModal';
+import { useLanguage } from '../i18n/LanguageContext';
+import AccentText from '../i18n/AccentText';
 
 // Datos de fallback (contenido actual hardcodeado)
 const fallbackProjects = [
@@ -17,6 +19,7 @@ const fallbackProjects = [
 
 function Projects() {
   const { listProjects } = useService();
+  const { t } = useLanguage();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedProject, setSelectedProject] = useState(null);
@@ -42,7 +45,7 @@ function Projects() {
     return (
       <section id="projects" className="py-20 bg-gradient-to-b from-white to-violet-50 text-gray-800">
         <div className="container mx-auto px-4">
-          <h2 className="portfolio-title text-center mb-12">Mis <span className="portfolio-accent">Proyectos</span> Destacados</h2>
+          <h2 className="portfolio-title text-center mb-12"><AccentText text={t('sections.projects.title')} accentClassName="portfolio-accent" /></h2>
           <div className="flex justify-center py-12">
             <div className="animate-pulse flex space-x-4">
               <div className="rounded-2xl bg-violet-100 h-64 w-96"></div>
@@ -56,7 +59,7 @@ function Projects() {
   return (
     <section id="projects" className="py-20 bg-gradient-to-b from-white to-violet-50 text-gray-800">
       <div className="container mx-auto px-4">
-        <h2 className="portfolio-title text-center mb-12">Mis <span className="portfolio-accent">Proyectos</span> Destacados</h2>
+        <h2 className="portfolio-title text-center mb-12"><AccentText text={t('sections.projects.title')} accentClassName="portfolio-accent" /></h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
           {projects.map((project) => {
@@ -88,7 +91,7 @@ function Projects() {
                       ))}
                       {extraCount > 0 && (
                         <span className="px-2.5 py-0.5 bg-violet-100 text-violet-500 rounded-full text-xs font-medium">
-                          +{extraCount} más
+                          {t('sections.projects.moreCount').replace('{count}', extraCount)}
                         </span>
                       )}
                     </div>
@@ -100,7 +103,7 @@ function Projects() {
                     onClick={() => setSelectedProject(project)}
                     className="w-full py-2.5 px-4 bg-gradient-to-r from-violet-400 to-purple-500 text-white font-semibold rounded-xl hover:from-violet-500 hover:to-purple-600 transition text-sm"
                   >
-                    Ver detalles
+                    {t('sections.projects.viewDetails')}
                   </button>
                 </div>
               </div>

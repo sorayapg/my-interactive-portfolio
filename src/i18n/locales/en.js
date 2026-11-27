@@ -27,6 +27,42 @@ const en = {
     loggingOut: 'Logging out...',
     logoutConfirm: 'Are you sure you want to log out?',
   },
+  hero: {
+    greeting: "Hi! I'm",
+    tagline: 'Creative Front-End developer passionate about design.',
+    intro: 'Explore my work and discover how I combine technology with creativity.',
+  },
+  footer: {
+    rights: 'All rights reserved.',
+  },
+  // Words between asterisks are highlighted with the portfolio-accent class
+  sections: {
+    about: {
+      title: 'About *Me*',
+      downloadCv: 'Download CV',
+    },
+    coverLetter: {
+      title: 'My Kawaii Cover Letter',
+      subtitle: 'This is where I live, design and create ✨',
+    },
+    storyboard: {
+      title: "Soraya's *Kawaii* Storyboard",
+      subtitle: 'A front-end adventure',
+      viewStory: 'View story →',
+    },
+    projects: {
+      title: 'Featured *Projects*',
+      viewDetails: 'View details',
+      moreCount: '+{count} more',
+    },
+    certifications: {
+      title: '*Certifications*',
+      subtitle: 'Continuous learning and certified training',
+      recent: 'Recent',
+      viewDetails: 'View details →',
+      verify: 'Verify certificate',
+    },
+  },
 };
 
 export default en;

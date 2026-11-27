@@ -1,7 +1,10 @@
 import React from 'react';
 import { CodeBracketIcon } from '@heroicons/react/24/outline'; // Importa el icono de Heroicons
+import { useLanguage } from '../i18n/LanguageContext';
 
 function Footer() {
+  const { t } = useLanguage();
+
   return (
     <footer className="bg-gradient-to-r from-[#e9d5ff] via-[#fbcfe8] to-[#bfdbfe] border-t border-white/40 mt-10 pt-6 pb-8 text-center">
       <div className="container mx-auto px-4">
@@ -49,7 +52,7 @@ function Footer() {
 
         {/* Texto de derechos de autor */}
         <p className="text-sm text-purple-700/70">
-          &copy; {new Date().getFullYear()} Soraya Povedano Gallardo. Todos los derechos reservados.
+          &copy; {new Date().getFullYear()} Soraya Povedano Gallardo. {t('footer.rights')}
         </p>
       </div>
     </footer>

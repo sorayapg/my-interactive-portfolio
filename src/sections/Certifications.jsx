@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useService } from '../context/ServiceContext';
+import { useLanguage } from '../i18n/LanguageContext';
+import AccentText from '../i18n/AccentText';
 import CertificationModal from '../components/CertificationModal';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 
@@ -13,6 +15,7 @@ const getRecentIds = (certs, n = 2) => {
 
 function Certifications() {
   const { listCertifications } = useService();
+  const { t } = useLanguage();
   const [certifications, setCertifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedCert, setSelectedCert] = useState(null);
@@ -37,7 +40,7 @@ function Certifications() {
     return (
       <section id="certifications" className="py-14 bg-pink-50 text-gray-800">
         <div className="container mx-auto px-4">
-          <h2 className="portfolio-title text-center mb-12"><span className="portfolio-accent">Certificaciones</span></h2>
+          <h2 className="portfolio-title text-center mb-12"><AccentText text={t('sections.certifications.title')} accentClassName="portfolio-accent" /></h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3].map((n) => (
               <div key={n} className="animate-pulse bg-pink-100/60 rounded-2xl h-64" />
@@ -55,8 +58,8 @@ function Certifications() {
       <section id="certifications" className="py-14 bg-pink-50 text-gray-800">
         <div className="container mx-auto px-4">
           {/* Encabezado */}
-          <h2 className="portfolio-title text-center mb-3"><span className="portfolio-accent">Certificaciones</span></h2>
-          <p className="portfolio-subtitle text-center mb-14">Formación continua y aprendizaje certificado</p>
+          <h2 className="portfolio-title text-center mb-3"><AccentText text={t('sections.certifications.title')} accentClassName="portfolio-accent" /></h2>
+                    <p className="portfolio-subtitle text-center mb-14">{t('sections.certifications.subtitle')}</p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {certifications.map((cert) => {
@@ -78,7 +81,7 @@ function Certifications() {
                   {/* Etiqueta Reciente — pequeña y discreta, solo en las 2 más nuevas */}
                   {isRecent && (
                     <span className="absolute top-2.5 right-2.5 z-10 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-pink-50 text-pink-400 border border-pink-100 leading-tight">
-                      Reciente
+                      {t('sections.certifications.recent')}
                     </span>
                   )}
 
@@ -144,7 +147,7 @@ function Certifications() {
                   {/* Footer de la card */}
                   <div className="px-5 pb-4 pt-2 flex items-center justify-between border-t border-pink-100">
                     <span className="text-xs text-pink-500 font-medium group-hover:underline">
-                      Ver detalles →
+                      {t('sections.certifications.viewDetails')}
                     </span>
                     {cert.credentialUrl && (
                       <a
@@ -153,7 +156,7 @@ function Certifications() {
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
                         className="p-1.5 rounded-lg text-pink-200 hover:text-pink-500 hover:bg-pink-50 transition"
-                        title="Verificar certificado"
+                        title={t('sections.certifications.verify')}
                       >
                         <ArrowTopRightOnSquareIcon className="w-4 h-4" />
                       </a>

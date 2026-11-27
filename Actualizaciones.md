@@ -389,3 +389,94 @@ La numeración de las fases de i18n es independiente de la del Sandbox.
 - **Pruebas no realizadas**: otros navegadores, el build servido en producción y revisión visual por captura de pantalla (no disponible en el entorno de pruebas automatizadas).
 
 **Resultado**: Header público internacionalizado ES/EN con selector accesible, menú de usuario autenticado compacto y Header sin desbordamientos en las resoluciones previstas. Detección automática implementada y desactivada por defecto. CMS, Demo, Login y Sandbox sin regresiones en lo comprobado. Servicios, Firestore y dependencias sin modificar.
+
+### Fase 3 - Internacionalización de los textos estáticos del Portfolio público
+
+**Fecha:** 27/11/2026.
+
+**Objetivo:** internacionalizar los textos estáticos de la interfaz pública del Portfolio en español e inglés (ES/EN), reutilizando la infraestructura i18n existente y conservando la estética kawaii, la estructura visual y los textos originales en español.
+
+**Implementación:**
+
+- Ampliación de los diccionarios `es.js` y `en.js` con 18 claves nuevas por idioma.
+- Internacionalización de los componentes:
+  - `Hero.jsx`.
+  - `About.jsx`.
+  - `CoverLetter.jsx`.
+  - `Storyboard.jsx`.
+  - `Projects.jsx`.
+  - `Certifications.jsx`.
+  - `Footer.jsx`.
+- Creación del componente reutilizable `src/i18n/AccentText.jsx`, aprobado por la propietaria del proyecto, para conservar las palabras destacadas mediante la clase `portfolio-accent`.
+- Uso de asteriscos en los diccionarios para identificar los fragmentos destacados, permitiendo adaptar el orden gramatical a cada idioma.
+- Interpolación del contador de elementos adicionales mediante el placeholder `{count}`.
+- Conservación de los nombres propios sin traducción.
+- Sin nuevas dependencias ni modificaciones en `LanguageContext`, servicios, Firestore, autenticación o variables de entorno.
+- Detección automática del idioma mantenida desactivada.
+
+**Validaciones automatizadas:**
+
+- Comparación del DOM en español frente a la línea base: textos y estructura conservados.
+- Paridad de diccionarios: 40 claves en ES y 40 en EN.
+- Sin valores vacíos, placeholders incompatibles ni claves sin resolver.
+- Cambio dinámico ES/EN sin recarga de página.
+- Conservación de los estilos de las palabras destacadas.
+- Validación de los títulos durante los estados de carga de Firestore.
+- Comprobaciones responsive a 320, 375, 768, 1024, 1440 y 1920 px.
+- Sin nuevos desbordamientos horizontales respecto a la línea base.
+- Validación de las rutas `/`, `/sandbox/portfolio`, `/demo` y `/login`.
+- Conservación del aislamiento entre los datos reales y los datos ficticios del Sandbox.
+- Comprobación del atributo `lang` del documento según la ruta y el idioma seleccionado.
+- Comprobación del cambio de idioma con una sesión de usuario simulada.
+- Build correcto, sin nuevos warnings.
+
+**Impacto en el bundle:**
+
+| Estado | JS | JS gzip | CSS | Módulos |
+| --- | --- | --- | --- | --- |
+| Antes de la fase | 988,88 kB | 257,69 kB | 59,02 kB | 971 |
+| Después de la fase | 990,72 kB | 258,33 kB | 59,02 kB | 972 |
+
+Incremento total: +1,84 kB de JS (+0,64 kB gzip), sin incremento de CSS.
+
+**Lint alternativo:** ESLint 8 con reglas equivalentes, no correspondiente al lint oficial del proyecto. Cero errores en los archivos comprobados y tres warnings preexistentes de `exhaustive-deps` en About, Projects y Certifications. El lint oficial continúa pendiente de revisión.
+
+**Validaciones manuales realizadas por la propietaria del proyecto:**
+
+- Comprobación visual del Portfolio en español e inglés.
+- Validación del selector de idioma y de la traducción de los textos estáticos.
+- Conservación de la estética, colores y estructura visual.
+- Comprobaciones responsive y del menú hamburguesa.
+- Autenticación real mediante Firebase y Google.
+- Comprobación del acceso al panel de administración.
+- Cambio de idioma con sesión autenticada.
+- Comprobación del cierre de sesión.
+- Validación del rechazo de acceso mediante una cuenta de Google no autorizada.
+- Comprobación de la protección de la ruta `/admin`.
+
+Resultado satisfactorio dentro del alcance de la fase, con las incidencias pendientes descritas a continuación.
+
+**Incidencias detectadas durante las pruebas manuales:**
+
+- **INC-02 - Scroll del menú hamburguesa:** en un viewport de 375 × 320 px, el menú abierto supera la altura disponible. Al realizar scroll se desplaza la página de fondo y el menú no dispone de desplazamiento vertical independiente. Las últimas opciones no son visibles inicialmente. Pendiente de revisar `Header.jsx`, la altura máxima del menú, el scroll independiente y el posible bloqueo del desplazamiento de fondo.
+
+- **INC-03 - Redirección tras acceso denegado:** una cuenta de Google no autorizada recibe correctamente el mensaje de acceso denegado, pero permanece en `/login` en lugar de ser redirigida automáticamente al Portfolio público, tal como indica el mensaje informativo de la interfaz. El acceso directo a `/admin` queda bloqueado y redirige al Portfolio público.
+
+Ambas incidencias quedan pendientes de revisión en una fase posterior. No se clasifican como regresiones de la Fase 3 hasta comprobar si existían previamente.
+
+**Limitaciones y consideraciones técnicas:**
+
+- Los contenidos dinámicos procedentes de Firestore y sus fallbacks permanecen en español.
+- Los modales y DrawStory permanecen en español.
+- Las fechas todavía no están internacionalizadas.
+- El botón de descarga del CV en inglés continúa apuntando al documento en español hasta disponer de su versión traducida.
+- Se mantiene el desbordamiento horizontal preexistente asociado al `min-width: 320px` global de `index.css`.
+- `CoverLetter.jsx` presenta finales de línea LF frente a CRLF en otros archivos, sin impacto funcional observado.
+- Pendiente de revisar `VITE_DEMO_MODE` antes de un futuro despliegue.
+- No se han realizado pruebas en otros navegadores, dispositivos móviles reales ni sobre el build servido.
+
+**Resultado:** Fase 3 implementada, validada y aprobada por la propietaria del proyecto. Textos estáticos del Portfolio público internacionalizados en ES/EN, conservando el diseño original y sin modificaciones en los servicios, Firestore o autenticación.
+
+La detección automática permanece desactivada hasta completar la internacionalización de los contenidos.
+
+Fase 4 pendiente de definición y aprobación.

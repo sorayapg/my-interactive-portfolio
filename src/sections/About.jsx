@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useService } from '../context/ServiceContext';
+import { useLanguage } from '../i18n/LanguageContext';
+import AccentText from '../i18n/AccentText';
 
 // Datos de fallback
 const fallbackProfile = {
@@ -11,6 +13,7 @@ const fallbackProfile = {
 
 function About() {
   const { getProfile } = useService();
+  const { t } = useLanguage();
   const [profile, setProfile] = useState(fallbackProfile);
   const [loading, setLoading] = useState(true);
 
@@ -34,7 +37,7 @@ function About() {
   return (
     <section id="about" className="py-14 bg-white text-gray-800">
       <div className="container mx-auto px-4">
-        <h2 className="portfolio-title text-center mb-8">Sobre <span className="portfolio-accent">Mí</span></h2>
+        <h2 className="portfolio-title text-center mb-8"><AccentText text={t('sections.about.title')} accentClassName="portfolio-accent" /></h2>
 
         <div className="text-center mb-8">
           <img 
@@ -64,7 +67,7 @@ function About() {
             download
             className="mt-4 inline-block bg-pink-500 text-white py-2 px-6 rounded-lg text-lg font-semibold hover:bg-pink-600 transition duration-300"
           >
-            Descargar CV
+            {t('sections.about.downloadCv')}
           </a>
         </div>
       </div>
