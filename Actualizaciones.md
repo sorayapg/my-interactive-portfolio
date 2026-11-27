@@ -334,3 +334,58 @@ La numeración de las fases de i18n es independiente de la del Sandbox.
 - Selector de idioma, textos estáticos, contenidos dinámicos, CV en inglés y metadatos: fuera del alcance de esta fase.
 
 **Resultado**: infraestructura i18n operativa y aislada, sin cambios visibles. El Portfolio Real, el CMS Real, el Demo CMS y el Sandbox no presentan regresiones en lo comprobado, y el CMS, la Demo y el Login siguen en español. Los servicios, Firestore y las dependencias no se han modificado. Queda lista la base para la Fase 2 (pendiente de definir y aprobar).
+
+### Fase 2 · Selector de idioma, detección automática y Header internacionalizado
+
+**Objetivo**: integrar en el Header del Portfolio público un selector de idioma accesible, internacionalizar exclusivamente los textos del Header y preparar la detección automática del idioma del navegador (desactivada por defecto), manteniendo el CMS, la Demo y el Login en español.
+
+**Decisiones**:
+- **Prioridad del idioma**: (1) preferencia manual válida en `localStorage`; (2) primer idioma compatible de `navigator.languages` (con `navigator.language` como alternativa), reconociendo variantes regionales (`es-ES`, `es_MX`, `en-GB`…); (3) español. Sin geolocalización, servicios externos ni traducción automática.
+- **`source`**: `LanguageContext` expone el origen del idioma activo (`manual`, `detected` o `default`). Solo la elección manual (`setLang`) se persiste; el idioma detectado no se guarda y se reevalúa en cada visita. Un valor guardado inválido o corrupto se ignora sin sobrescribirlo.
+- **Detección desactivada por defecto** hasta completar la traducción de los contenidos: se activa con `VITE_I18N_AUTODETECT=true` (constante `AUTO_DETECT_ENABLED`) o con la prop `autoDetect` de `LanguageProvider`. No debe definirse en `.env.local`, porque Vite carga ese archivo también en `npm run build`. No se ha modificado ningún archivo `.env`.
+- **Selector** (`LanguageSelector.jsx`): `Listbox` de Headless UI (dependencia ya instalada, sin uso previo) con `GlobeAltIcon`, código del idioma activo, desplegable Español / English, `CheckIcon` en la opción seleccionada y atributo `lang` en cada opción. Ubicado en el grupo derecho del Header, fuera del menú hamburguesa, visible en escritorio y móvil. Se añade un manejador para que Enter abra el desplegable (Headless UI solo lo abre con Espacio y flechas).
+- **Ampliación de alcance aprobada (solo `Header.jsx`)** para corregir desbordamientos responsive que ya existían (el Header desbordaba a 320 px y entre 1024 y ~1200 px, y el selector no cabía): la navegación completa pasa del breakpoint `lg` a `xl` (hamburguesa por debajo de 1280 px), menos padding en la píldora (`px-5` → `px-3`), `gap-2` en móvil, logo `text-xl` por debajo de `sm`, Login solo con icono por debajo de `sm` (texto `sr-only`) y estrella del logo oculta por debajo de 360 px. No se ha usado `overflow-x-hidden`.
+- **Menú de usuario autenticado** (`UserMenu.jsx`): al comprobarse que con sesión de administrador el Header seguía desbordando en escritorio, se agrupan nombre, Admin Panel y cierre de sesión en un `Menu` de Headless UI (`MenuSection` + `MenuHeading`) con `UserCircleIcon` y `Cog6ToothIcon`. El nombre y el email se muestran completos con salto de línea (sin depender de `title`, para que sean legibles en táctil). Se conserva el degradado morado-rosa de Admin Panel. Se elimina Admin Panel / Salir del menú hamburguesa para no duplicar controles. Componente de presentación: `handleLogout` (confirmación traducida, `signOut`, navegación a `/`), `useAdmin` y la lógica de autenticación permanecen en `Header.jsx` sin cambios.
+- **Alcance del provider** sin cambios respecto a la Fase 1: `/` y `/sandbox/portfolio`. CMS, Demo y Login siguen en español.
+- Solo se traducen los textos del Header; el resto de secciones no se ha modificado.
+
+**Archivos creados**:
+- `src/components/LanguageSelector.jsx`
+- `src/components/UserMenu.jsx`
+
+**Archivos modificados**:
+- `src/components/Header.jsx` — textos con `t()` (`NAV_LINKS` usa `labelKey`), selector, menú de usuario y ajustes responsive.
+- `src/i18n/LanguageContext.jsx` — detección automática, `source`, prop `autoDetect` y `AUTO_DETECT_ENABLED`.
+- `src/i18n/locales/es.js` y `src/i18n/locales/en.js` — claves `header.*`.
+
+**No modificados**: `App.jsx`, `contentService.js`, `mockService.js`, `ServiceContext.jsx`, lógica de autenticación, Firestore, `package.json` / `package-lock.json`, archivos `.env*` y el resto de secciones. No se ha instalado ninguna dependencia.
+
+**Validaciones realizadas (automatizadas, servidor de desarrollo y navegador integrado)**:
+- **Detección y prioridad**: 33 casos con `navigator.languages` emulado y el flag desactivado/activado y la prop `autoDetect`: variantes regionales, listas con idiomas no soportados (`['fr-FR','en-US']` → `en`; `['fr']` → `es`), valores hostiles (`__proto__`, `constructor`, `toString`, valores no cadena, `navigator` que lanza), alternativa a `navigator.language`, la elección manual gana a la detección en ambos sentidos, valores guardados inválidos ignorados sin sobrescribir, el idioma detectado no se persiste y `localStorage` bloqueado no produce errores. Con el flag desactivado y navegador en `en-GB` el Portfolio permanece en español.
+- **Selector**: Enter, Espacio y flecha abajo abren; flechas mueven la opción; Enter selecciona; Escape, Tab y clic fuera cierran; Escape devuelve el foco al botón; nombre accesible «Idioma: Español» / «Language: English»; la elección persiste tras recargar.
+- **Textos del Header** (marca, 6 enlaces, `aria-label`, Login, Admin Panel, Salir, `confirm()`) traducidos en ES y EN.
+- **Responsive sin sesión**: barrido de 320 a 1600 px (más 1279/1280/1281 y 1920) en ES y EN, con barra de scroll clásica y sin ella, sin solapes ni desbordes del Header.
+- **Menú de usuario con sesión simulada** (se interceptó únicamente el módulo `useAdmin` en el navegador, sin modificar ningún archivo; **no valida la autenticación real**): estados admin, nombre y email largos, sin nombre, 80 caracteres sin espacios, usuario no admin y anónimo, en ES y EN. 1584 mediciones con el menú cerrado y 1320 con el panel abierto, sin fallos: sin desbordes ni solapes, panel siempre dentro del viewport, sin recortes por contenedores y sin texto desbordado; incluido 1920 px. Los dos desplegables (idioma y usuario) nunca están abiertos a la vez (el primer clic sobre el otro botón solo cierra el abierto). Teclado (Enter, Espacio, flechas, Inicio, Fin, Escape, Tab) y roles ARIA correctos. Admin Panel navega a `/admin`; Salir muestra el `confirm()` traducido, cancelar no navega y aceptar ejecuta `signOut` y navega a `/`. El hamburguesa autenticado solo muestra los 6 enlaces.
+- **Regresión**: `main` y `footer` de `/`, y el DOM de `/sandbox/portfolio`, `/demo` y `/login`, idénticos a la línea base anterior a la fase; sin errores ni warnings de consola. `<html lang>` sigue al idioma solo en `/` y `/sandbox/portfolio`; `/demo` y `/login` permanecen en `es` aunque haya `en` guardado.
+- **Build de producción** correcto, sin warnings nuevos:
+
+| | JS | gzip | CSS | gzip | Módulos |
+|---|---|---|---|---|---|
+| Línea base de la fase | 871,91 kB | 220,17 kB | 57,40 kB | 9,85 kB | 757 |
+| Con selector de idioma | 973,97 kB | 254,95 kB | 58,45 kB | 10,09 kB | 970 |
+| Final (con menú de usuario) | 988,88 kB | 257,69 kB | 59,02 kB | 10,15 kB | 971 |
+
+  Incremento total de la fase: +116,97 kB de JS (+37,52 kB gzip) y +1,62 kB de CSS.
+- **Lint alternativo** (ESLint 8 con las reglas equivalentes; no es el lint oficial): sin problemas en `UserMenu.jsx`, `LanguageSelector.jsx`, `localize.js` ni los diccionarios; `Header.jsx` mantiene 2 errores `no-unused-vars` sobre `Icon` que ya existían en la versión original; `LanguageContext.jsx` mantiene el warning de `react-refresh` ya registrado en la Fase 1. Sin problemas nuevos. La configuración de ESLint del proyecto sigue sin poder ejecutarse (ver Fase 1).
+
+**Validaciones manuales realizadas por la propietaria del proyecto** (navegador, con autenticación real de Firebase): Header en escritorio, selector ES/EN, traducción de la navegación, autenticación real, menú de usuario autenticado, acceso al panel de administración, cierre de sesión con confirmación, menú hamburguesa responsive y comprobaciones a 375 px y 320 px. Resultado satisfactorio en el Header público; cambios aceptados.
+
+**Consideraciones técnicas y pendientes derivados de la fase**:
+- **Desbordamiento del Header del panel de administración a 320 px** (`AdminLayout` / `AdminNav`): detectado en la prueba manual, ajeno al Header público. Pendiente para una fase posterior.
+- **Coste de bundle de Headless UI**: +116,97 kB de JS sin comprimir (+37,52 kB gzip) respecto a la línea base de la fase, aceptado provisionalmente. Pendiente de una futura fase de optimización del rendimiento (por ejemplo, división de código). No se ha sustituido Headless UI ni se ha optimizado el bundle.
+- **Traducción parcial**: con el inglés activo, `<html lang="en">` convive con secciones aún en español hasta completar las fases de contenido (los lectores de pantalla pronunciarán ese texto con voz inglesa). Es la razón de mantener la detección automática desactivada.
+- **`min-width: 320px` global en `src/index.css`**: provoca 5–15 px de scroll horizontal entre 320 y 334 px con barra de scroll clásica. Preexistente y ajeno al Header; no corregido.
+- **`VITE_DEMO_MODE=true` en `.env.local`**: Vite carga ese archivo también en el build de producción, por lo que un build local dejaría `/demo` accesible (solo con datos ficticios). Pendiente de revisión antes de un futuro despliegue.
+- **Pruebas no realizadas**: otros navegadores, el build servido en producción y revisión visual por captura de pantalla (no disponible en el entorno de pruebas automatizadas).
+
+**Resultado**: Header público internacionalizado ES/EN con selector accesible, menú de usuario autenticado compacto y Header sin desbordamientos en las resoluciones previstas. Detección automática implementada y desactivada por defecto. CMS, Demo, Login y Sandbox sin regresiones en lo comprobado. Servicios, Firestore y dependencias sin modificar.
