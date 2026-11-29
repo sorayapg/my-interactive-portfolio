@@ -54,6 +54,16 @@ const en = {
       title: 'Featured *Projects*',
       viewDetails: 'View details',
       moreCount: '+{count} more',
+      modal: {
+        close: 'Close dialog',
+        description: 'Description',
+        details: 'More details',
+        challenge: 'Technical challenges',
+        learned: 'What I learned',
+        live: 'View application',
+        frontend: 'Frontend repository',
+        backend: 'Backend repository',
+      },
     },
     certifications: {
       title: '*Certifications*',

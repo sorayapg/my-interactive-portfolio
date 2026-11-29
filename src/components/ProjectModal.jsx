@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useLanguage } from '../i18n/LanguageContext';
 import {
   XMarkIcon,
   ArrowTopRightOnSquareIcon,
@@ -11,7 +12,8 @@ import {
  * Tiene scroll interno si el contenido crece.
  * No ocupa toda la pantalla (max-w-2xl max-h-[88vh]).
  */
-const ProjectModal = ({ project, onClose }) => {
+const ProjectModal = ({ project, onClose, localizeLabels = false }) => {
+  const { t } = useLanguage();
   const modalRef = useRef(null);
 
   // Cerrar con Escape
@@ -41,6 +43,8 @@ const ProjectModal = ({ project, onClose }) => {
   const title = project.name || project.title;
   const techs = project.technologies || project.stack || [];
   const liveUrl = project.liveUrl || project.demo;
+  const fieldLanguages = localizeLabels ? project.fieldLanguages : undefined;
+  const label = (key, original) => localizeLabels ? t(`sections.projects.modal.${key}`) : original;
 
   return (
     /* Overlay — click fuera cierra */
@@ -64,7 +68,7 @@ const ProjectModal = ({ project, onClose }) => {
         <button
           onClick={onClose}
           className="absolute top-4 right-4 p-2 rounded-full bg-violet-50 hover:bg-violet-100 transition z-10"
-          aria-label="Cerrar modal"
+          aria-label={label('close', 'Cerrar modal')}
         >
           <XMarkIcon className="w-5 h-5 text-violet-400" />
         </button>
@@ -75,6 +79,7 @@ const ProjectModal = ({ project, onClose }) => {
             <img
               src={project.image}
               alt={title}
+              lang={fieldLanguages?.title}
               className="max-h-48 max-w-[80%] w-auto object-contain drop-shadow-sm rounded-xl"
             />
           </div>
@@ -86,6 +91,7 @@ const ProjectModal = ({ project, onClose }) => {
         >
           <h2
             id="project-modal-title"
+            lang={fieldLanguages?.title}
             className="text-xl font-bold text-gray-900 leading-tight pr-8"
           >
             {title}
@@ -111,36 +117,36 @@ const ProjectModal = ({ project, onClose }) => {
           {project.description && (
             <div>
               <h3 className="text-xs font-bold uppercase tracking-widest text-violet-600 mb-2">
-                Descripción
+                {label('description', 'Descripción')}
               </h3>
-              <p className="text-base leading-7 text-slate-600">{project.description}</p>
+              <p className="text-base leading-7 text-slate-600" lang={fieldLanguages?.description}>{project.description}</p>
             </div>
           )}
 
           {project.longDescription && (
             <div>
               <h3 className="text-xs font-bold uppercase tracking-widest text-violet-600 mb-2">
-                Más detalles
+                {label('details', 'Más detalles')}
               </h3>
-              <p className="text-base leading-7 text-slate-600">{project.longDescription}</p>
+              <p className="text-base leading-7 text-slate-600" lang={fieldLanguages?.longDescription}>{project.longDescription}</p>
             </div>
           )}
 
           {project.challenge && (
             <div>
               <h3 className="text-xs font-bold uppercase tracking-widest text-violet-600 mb-2">
-                Retos técnicos
+                {label('challenge', 'Retos técnicos')}
               </h3>
-              <p className="text-base leading-7 text-slate-600">{project.challenge}</p>
+              <p className="text-base leading-7 text-slate-600" lang={fieldLanguages?.challenge}>{project.challenge}</p>
             </div>
           )}
 
           {project.learned && (
             <div>
               <h3 className="text-xs font-bold uppercase tracking-widest text-violet-600 mb-2">
-                Qué aprendí
+                {label('learned', 'Qué aprendí')}
               </h3>
-              <p className="text-base leading-7 text-slate-600">{project.learned}</p>
+              <p className="text-base leading-7 text-slate-600" lang={fieldLanguages?.learned}>{project.learned}</p>
             </div>
           )}
         </div>
@@ -156,7 +162,7 @@ const ProjectModal = ({ project, onClose }) => {
                 className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-pink-400 to-rose-400 text-white font-semibold rounded-xl hover:from-pink-500 hover:to-rose-500 transition text-sm"
               >
                 <ArrowTopRightOnSquareIcon className="w-4 h-4" />
-                Ver Aplicación
+                {label('live', 'Ver Aplicación')}
               </a>
             )}
             {project.frontendRepo && (
@@ -167,7 +173,7 @@ const ProjectModal = ({ project, onClose }) => {
                 className="flex items-center gap-2 px-5 py-2.5 bg-violet-50 border border-violet-200 text-violet-700 font-semibold rounded-xl hover:bg-violet-100 transition text-sm"
               >
                 <CodeBracketIcon className="w-4 h-4" />
-                Frontend Repo
+                {label('frontend', 'Frontend Repo')}
               </a>
             )}
             {project.backendRepo && (
@@ -178,7 +184,7 @@ const ProjectModal = ({ project, onClose }) => {
                 className="flex items-center gap-2 px-5 py-2.5 bg-violet-50 border border-violet-200 text-violet-700 font-semibold rounded-xl hover:bg-violet-100 transition text-sm"
               >
                 <CodeBracketIcon className="w-4 h-4" />
-                Backend Repo
+                {label('backend', 'Backend Repo')}
               </a>
             )}
             {project.github && (

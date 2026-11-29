@@ -479,4 +479,89 @@ Ambas incidencias quedan pendientes de revisión en una fase posterior. No se cl
 
 La detección automática permanece desactivada hasta completar la internacionalización de los contenidos.
 
-Fase 4 pendiente de definición y aprobación.
+Fase 4 iniciada de forma progresiva, comenzando por la internacionalización de la sección de Proyectos y su modal, exclusivamente en el Portfolio Real.
+
+### Fase 4.1 · Internacionalización de Proyectos y su modal
+
+**Fecha:** 29/11/2026
+
+#### Objetivo
+
+Incorporar la internacionalización de los contenidos dinámicos de la sección de Proyectos y de los textos estáticos de su modal, exclusivamente en el Portfolio Real.
+
+#### Decisiones tomadas
+
+- Reutilizar la función `localize()` de la infraestructura i18n existente.
+- Activar la internacionalización de proyectos mediante la propiedad `localizeProjects` exclusivamente en `PublicLayout`.
+- Mantener el contenido original en español cuando no exista una traducción válida.
+- Incorporar el atributo `lang` en los contenidos que utilizan el idioma de respaldo.
+- Gestionar el proyecto seleccionado mediante su identificador.
+- Mantener en pausa la evolución del Sandbox y la Demo CMS.
+- No modificar Firestore ni la estructura de sus documentos durante esta intervención.
+
+#### Archivos modificados
+
+- `src/App.jsx`
+- `src/sections/Projects.jsx`
+- `src/components/ProjectModal.jsx`
+- `src/i18n/locales/es.js`
+- `src/i18n/locales/en.js`
+
+#### Cambios realizados
+
+- Preparación de los siguientes campos para su traducción:
+  - `title`
+  - `description`
+  - `longDescription`
+  - `challenge`
+  - `learned`
+- Incorporación de 8 nuevas claves de traducción por idioma para el modal de proyectos.
+- Internacionalización de encabezados, botones y etiqueta accesible de cierre del modal.
+- Conservación de los contenidos originales cuando no existen traducciones.
+
+#### Rectificación del alcance de la fase
+
+La implementación inicial realizada por Codex incorporaba un piloto de internacionalización dentro del Sandbox, fuera del alcance acordado.
+
+Se revisaron los cambios mediante Git y se guardó una copia completa utilizando:
+
+`git stash push -u -m "backup: piloto i18n fase 4.1 de Codex en Sandbox"`
+
+Posteriormente, se recuperaron exclusivamente los cambios necesarios y se activó la internacionalización de proyectos en el Portfolio Real.
+
+El respaldo permanece disponible en `stash@{0}`.
+
+#### Validaciones realizadas
+
+- Build de producción completado correctamente.
+- 973 módulos transformados.
+- Tiempo de compilación: 10,28 segundos.
+- JavaScript: 992,63 kB (259,21 kB gzip).
+- CSS: 59,02 kB (10,15 kB gzip).
+- Portfolio Real en español funcionando correctamente.
+- Proyectos reales visibles.
+- Apertura y cierre del modal correctos.
+- Encabezados y botones del modal traducidos al inglés.
+- Contenido dinámico original en español conservado como fallback.
+- Sandbox mostrando sus proyectos y certificaciones ficticios.
+- Modal del Sandbox conservando sus etiquetas originales.
+- Demo CMS operativa y mostrando sus datos ficticios.
+- Revisión de Git confirmando únicamente los cinco archivos previstos.
+
+#### Observaciones y pendientes
+
+- Pendiente incorporar y validar traducciones reales de los contenidos dinámicos de proyectos.
+- Pendiente internacionalizar el modal de certificaciones.
+- Pendiente revisar la accesibilidad del modal de proyectos, especialmente `aria-hidden` y la gestión del foco.
+- Pendiente revisar la ruta del CV de respaldo.
+- El Sandbox puede heredar el idioma seleccionado en el Portfolio Real debido a la reutilización de componentes compartidos.
+- Se mantienen los avisos de Browserslist y del tamaño del bundle de producción.
+- No se realiza ningún despliegue a Firebase durante esta intervención.
+
+#### Resultado
+
+Implementación técnica de la Fase 4.1 operativa y validada parcialmente en el Portfolio Real.
+
+La traducción efectiva de los contenidos dinámicos queda pendiente de incorporar y validar los datos traducidos.
+
+La evolución del Sandbox y la Demo CMS permanece en pausa, respetando la hoja de ruta original.

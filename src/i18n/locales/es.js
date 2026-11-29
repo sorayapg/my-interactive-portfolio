@@ -54,6 +54,16 @@ const es = {
       title: 'Mis *Proyectos* Destacados',
       viewDetails: 'Ver detalles',
       moreCount: '+{count} más',
+      modal: {
+        close: 'Cerrar modal',
+        description: 'Descripción',
+        details: 'Más detalles',
+        challenge: 'Retos técnicos',
+        learned: 'Qué aprendí',
+        live: 'Ver Aplicación',
+        frontend: 'Frontend Repo',
+        backend: 'Backend Repo',
+      },
     },
     certifications: {
       title: '*Certificaciones*',

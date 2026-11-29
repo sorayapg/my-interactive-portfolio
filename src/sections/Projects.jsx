@@ -1,8 +1,31 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useService } from '../context/ServiceContext';
 import ProjectModal from '../components/ProjectModal';
 import { useLanguage } from '../i18n/LanguageContext';
 import AccentText from '../i18n/AccentText';
+import { localize } from '../i18n/localize';
+
+const translatableFields = ['title', 'description', 'longDescription', 'challenge', 'learned'];
+
+function localizeProject(project, lang) {
+  const translatedFields = Object.fromEntries(
+    translatableFields.flatMap((field) => {
+      const value = project.translations?.[lang]?.[field];
+      return typeof value === 'string' && value.trim() ? [[field, value]] : [];
+    })
+  );
+  const localized = localize(
+    { ...project, title: project.name || project.title, translations: { [lang]: translatedFields } },
+    lang,
+    translatableFields
+  );
+  const fieldLanguages = Object.fromEntries(
+    translatableFields
+      .filter((field) => lang !== 'es' && !Object.hasOwn(translatedFields, field))
+      .map((field) => [field, 'es'])
+  );
+  return { ...localized, name: localized.title, fieldLanguages };
+}
 
 // Datos de fallback (contenido actual hardcodeado)
 const fallbackProjects = [
@@ -17,12 +40,13 @@ const fallbackProjects = [
   },
 ];
 
-function Projects() {
+function Projects({ localizeProjects = false }) {
   const { listProjects } = useService();
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedProject, setSelectedProject] = useState(null);
+  const [selectedProjectId, setSelectedProjectId] = useState(null);
+  const closeProject = useCallback(() => setSelectedProjectId(null), []);
 
   useEffect(() => {
     loadProjects();
@@ -56,13 +80,18 @@ function Projects() {
     );
   }
 
+  const displayedProjects = localizeProjects
+    ? projects.map((project) => localizeProject(project, lang))
+    : projects;
+  const selectedProject = displayedProjects.find((project) => project.id === selectedProjectId);
+
   return (
     <section id="projects" className="py-20 bg-gradient-to-b from-white to-violet-50 text-gray-800">
       <div className="container mx-auto px-4">
         <h2 className="portfolio-title text-center mb-12"><AccentText text={t('sections.projects.title')} accentClassName="portfolio-accent" /></h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-          {projects.map((project) => {
+          {displayedProjects.map((project) => {
             const title = project.name || project.title;
             const techs = project.technologies || project.stack || [];
             const visibleTechs = techs.slice(0, 4);
@@ -74,8 +103,8 @@ function Projects() {
                 className="bg-white rounded-2xl shadow-md border border-violet-100 overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-1 hover:shadow-lg"
               >
                 <div className="p-6 flex flex-col flex-1">
-                  <h3 className="text-xl font-bold text-gray-900 mb-2">{title}</h3>
-                  <p className="text-gray-600 text-sm leading-relaxed line-clamp-3 mb-4">
+                  <h3 className="text-xl font-bold text-gray-900 mb-2" lang={localizeProjects ? project.fieldLanguages.title : undefined}>{title}</h3>
+                  <p className="text-gray-600 text-sm leading-relaxed line-clamp-3 mb-4" lang={localizeProjects ? project.fieldLanguages.description : undefined}>
                     {project.description}
                   </p>
 
@@ -100,7 +129,7 @@ function Projects() {
                   <div className="flex-1" />
 
                   <button
-                    onClick={() => setSelectedProject(project)}
+                    onClick={() => setSelectedProjectId(project.id)}
                     className="w-full py-2.5 px-4 bg-gradient-to-r from-violet-400 to-purple-500 text-white font-semibold rounded-xl hover:from-violet-500 hover:to-purple-600 transition text-sm"
                   >
                     {t('sections.projects.viewDetails')}
@@ -115,7 +144,8 @@ function Projects() {
       {selectedProject && (
         <ProjectModal
           project={selectedProject}
-          onClose={() => setSelectedProject(null)}
+          onClose={closeProject}
+          localizeLabels={localizeProjects}
         />
       )}
     </section>

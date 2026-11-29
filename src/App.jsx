@@ -48,7 +48,7 @@ const PublicLayout = () => (
       <CoverLetter />
       <Storyboard />
       <ProfessionalStory />
-      <Projects />
+      <Projects localizeProjects />
       <Certifications />
     </main>
     <Footer />
