@@ -71,6 +71,13 @@ const en = {
       recent: 'Recent',
       viewDetails: 'View details →',
       verify: 'Verify certificate',
+      modal: {
+        close: 'Close',
+        issued: 'Issued: {date}',
+        description: 'Description',
+        skills: 'Skills acquired',
+        achievements: 'Key achievements',
+      },
     },
   },
 };

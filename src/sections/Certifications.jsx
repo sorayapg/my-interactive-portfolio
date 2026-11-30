@@ -1,9 +1,49 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useService } from '../context/ServiceContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import AccentText from '../i18n/AccentText';
+import { localize } from '../i18n/localize';
 import CertificationModal from '../components/CertificationModal';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
+
+const translatableFields = ['title', 'description', 'skills', 'achievements'];
+const dateOptions = { year: 'numeric', month: 'long' };
+const hasText = (value) => typeof value === 'string' && value.trim() !== '';
+
+function localizeCertification(cert, lang) {
+  if (lang === 'es') return cert;
+
+  const translatedFields = Object.fromEntries(
+    translatableFields.flatMap((field) => {
+      const value = cert.translations?.[lang]?.[field];
+      const valid = field === 'skills' || field === 'achievements'
+        ? Array.isArray(value) && value.length > 0 && value.every(hasText)
+        : hasText(value);
+      return valid ? [[field, value]] : [];
+    })
+  );
+  const localized = localize({ ...cert, translations: { [lang]: translatedFields } }, lang, translatableFields);
+  const fieldLanguages = Object.fromEntries(
+    translatableFields
+      .filter((field) => !Object.hasOwn(translatedFields, field))
+      .map((field) => [field, 'es'])
+  );
+  return { ...localized, fieldLanguages };
+}
+
+function formatIssueDate(issueDate, lang) {
+  if (!issueDate) return null;
+
+  const date = new Date(issueDate + '-01');
+  if (!lang) return date.toLocaleDateString('es-ES', dateOptions);
+  if (Number.isNaN(date.getTime())) return null;
+
+  // Los meses del formulario son ISO. Los demás formatos conservan el parseo anterior.
+  const options = /^\d{4}-(0[1-9]|1[0-2])$/.test(issueDate)
+    ? { ...dateOptions, timeZone: 'UTC' }
+    : dateOptions;
+  return date.toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', options);
+}
 
 // Devuelve un Set con los IDs de las N certificaciones más recientes (por issueDate)
 const getRecentIds = (certs, n = 2) => {
@@ -13,12 +53,13 @@ const getRecentIds = (certs, n = 2) => {
   return new Set(sorted.slice(0, n).map((c) => c.id));
 };
 
-function Certifications() {
+function Certifications({ localizeCertifications = false }) {
   const { listCertifications } = useService();
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [certifications, setCertifications] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedCert, setSelectedCert] = useState(null);
+  const [selectedCertId, setSelectedCertId] = useState(null);
+  const closeCertification = useCallback(() => setSelectedCertId(null), []);
 
   useEffect(() => {
     loadCertifications();
@@ -52,6 +93,11 @@ function Certifications() {
   }
 
   const recentIds = getRecentIds(certifications, 2);
+  const displayedCertifications = localizeCertifications
+    ? certifications.map((cert) => localizeCertification(cert, lang))
+    : certifications;
+  const selectedCert = displayedCertifications.find((cert) => cert.id === selectedCertId);
+  const dateLanguage = localizeCertifications ? lang : undefined;
 
   return (
     <>
@@ -62,13 +108,15 @@ function Certifications() {
                     <p className="portfolio-subtitle text-center mb-14">{t('sections.certifications.subtitle')}</p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {certifications.map((cert) => {
+            {displayedCertifications.map((cert) => {
               const isRecent = recentIds.has(cert.id);
+              const formattedDate = formatIssueDate(cert.issueDate, dateLanguage);
+              const fieldLanguages = localizeCertifications ? cert.fieldLanguages : undefined;
 
               return (
                 <div
                   key={cert.id}
-                  onClick={() => setSelectedCert(cert)}
+                  onClick={() => setSelectedCertId(cert.id)}
                   className={`group relative flex flex-col bg-white rounded-2xl overflow-hidden cursor-pointer
                     transition-all duration-200 ease-out
                     hover:-translate-y-1.5
@@ -91,6 +139,7 @@ function Certifications() {
                       <img
                         src={cert.imageUrl}
                         alt={cert.title}
+                        lang={fieldLanguages?.title}
                         className="w-full h-full object-contain"
                       />
                     ) : (
@@ -110,17 +159,14 @@ function Certifications() {
                     </span>
 
                     {/* Título — peso visual principal */}
-                    <h3 className="text-[14px] font-bold text-gray-800 leading-snug mb-1 group-hover:text-pink-500 transition-colors duration-150">
+                    <h3 className="text-[14px] font-bold text-gray-800 leading-snug mb-1 group-hover:text-pink-500 transition-colors duration-150" lang={fieldLanguages?.title}>
                       {cert.title}
                     </h3>
 
                     {/* Fecha */}
-                    {cert.issueDate && (
+                    {formattedDate && (
                       <p className="text-xs text-gray-500 font-medium mb-2">
-                        {new Date(cert.issueDate + '-01').toLocaleDateString('es-ES', {
-                          year: 'numeric',
-                          month: 'long',
-                        })}
+                        {formattedDate}
                       </p>
                     )}
 
@@ -130,6 +176,7 @@ function Certifications() {
                         {cert.skills.slice(0, 3).map((skill) => (
                           <span
                             key={skill}
+                            lang={fieldLanguages?.skills}
                             className="px-2 py-0.5 text-xs bg-purple-50 text-purple-400 rounded-full"
                           >
                             {skill}
@@ -173,7 +220,9 @@ function Certifications() {
       {selectedCert && (
         <CertificationModal
           cert={selectedCert}
-          onClose={() => setSelectedCert(null)}
+          formattedDate={formatIssueDate(selectedCert.issueDate, dateLanguage)}
+          onClose={closeCertification}
+          localizeLabels={localizeCertifications}
         />
       )}
     </>

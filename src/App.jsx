@@ -49,7 +49,7 @@ const PublicLayout = () => (
       <Storyboard />
       <ProfessionalStory />
       <Projects localizeProjects />
-      <Certifications />
+      <Certifications localizeCertifications />
     </main>
     <Footer />
   </div>

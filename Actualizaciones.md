@@ -565,3 +565,66 @@ Implementación técnica de la Fase 4.1 operativa y validada parcialmente en el 
 La traducción efectiva de los contenidos dinámicos queda pendiente de incorporar y validar los datos traducidos.
 
 La evolución del Sandbox y la Demo CMS permanece en pausa, respetando la hoja de ruta original.
+
+### Fase 4.2 · Internacionalización de Certificaciones y su modal
+
+**Fecha:** 30/11/2026
+
+#### Objetivo
+
+Preparar la internacionalización del contenido dinámico de las certificaciones, traducir los textos estáticos de su modal y mostrar el mes y el año de emisión según el idioma seleccionado, exclusivamente en el Portfolio Real.
+
+#### Decisiones tomadas
+
+- Seguir el patrón definitivo de la Fase 4.1 (`7c3d69a`). La propiedad `localizeCertifications` activa la funcionalidad únicamente en `PublicLayout` (`/`) y está desactivada por defecto en el componente compartido.
+- Reutilizar `useLanguage()`, `t()` y `localize()` con el contrato `translations.<idioma>`. Conservar los registros cargados y derivar su presentación al renderizar, sin mutar los datos de origen.
+- Resolver la certificación seleccionada por ID a partir de la misma lista que usan las tarjetas. El idioma no forma parte del efecto de carga y el modal recibe la vista del certificado que corresponde al idioma activo.
+- Mantener en pausa el Sandbox y la Demo CMS. La invocación de `Certifications` en el Sandbox conserva el comportamiento anterior. `/demo/certifications` sigue utilizando el listado de administración y los datos ficticios de la demo.
+- Mantener la detección automática desactivada y conservar los servicios, Firestore y la estructura de sus documentos.
+
+#### Archivos modificados
+
+- `src/App.jsx`
+- `src/components/CertificationModal.jsx`
+- `src/i18n/locales/en.js`
+- `src/i18n/locales/es.js`
+- `src/sections/Certifications.jsx`
+
+#### Cambios realizados
+
+- Preparación de `title`, `description`, `skills` y `achievements` para su traducción. Los dos primeros campos requieren cadenas con contenido. Las listas deben contener al menos un elemento y todos deben ser cadenas con contenido.
+- Fallback individual al campo original en español si la traducción está ausente, vacía o es inválida. En las listas se conserva el campo base completo cuando la traducción es inválida. El nombre oficial se mantiene cuando falta una traducción explícita del título. Los fragmentos de respaldo llevan `lang="es"` en la vista inglesa. La fase prepara el consumo de traducciones y conserva los datos dinámicos existentes.
+- Las tarjetas y el modal comparten el formateador de fechas. En el Portfolio Real se usa mes largo y año con `es-ES` o `en-GB`. Las fechas `YYYY-MM` se formatean en UTC para conservar el mes de emisión. El resto mantiene el parseo anterior y, cuando devuelve una fecha válida, se muestra con la configuración regional seleccionada. Las fechas ausentes o inválidas omiten la línea de emisión en el Portfolio Real. El Sandbox conserva el formato anterior en español.
+- Incorporación de cinco claves por idioma en `sections.certifications.modal`: `close` (etiqueta accesible de cierre), `issued` (con el marcador `{date}`), `description`, `skills` y `achievements`. El enlace del modal reutiliza `sections.certifications.verify`.
+
+#### Validaciones realizadas
+
+**Validaciones técnicas**
+
+- Build de producción correcto con `npm run build` tras reintentar por un bloqueo de acceso de esbuild al resolver la configuración. Vite transformó **973 módulos** en **18,61 s**.
+- JavaScript: **994,21 kB (259,69 kB gzip)**. CSS: **59,02 kB (10,15 kB gzip)**. El build mostró avisos por la antigüedad de los datos de Browserslist y por el tamaño de los chunks.
+- Paridad de diccionarios: **53 claves por idioma**, con los mismos marcadores y sin valores vacíos.
+- Comprobaciones en Node de fechas `YYYY-MM` en `America/New_York` al inicio del año, formatos heredados como `YYYY-M` y `YYYY/MM`, valores inválidos o ausentes y conservación del formato del Sandbox.
+- El lint oficial se detuvo antes de analizar los archivos por la incompatibilidad de `--ext` con la configuración plana de ESLint. El lint alternativo de los cinco archivos dio **0 errores y 1 aviso preexistente** de `react-hooks/exhaustive-deps` por `loadCertifications`.
+- Revisión completa del diff y `git diff --check` correcto. Antes de actualizar este registro, el diff comprendía los cinco archivos previstos, con **95 inserciones y 30 eliminaciones**.
+
+**Pruebas manuales realizadas**
+
+- Visualización de las certificaciones del Portfolio Real en español e inglés. Se comprobó la traducción de títulos de sección, subtítulos, etiquetas, distintivo «Reciente» y botones, junto con la localización de los meses de emisión en las tarjetas.
+- Apertura y visualización del modal en ambos idiomas y comprobación de sus etiquetas estáticas. Los registros sin traducción explícita conservaron su contenido original. Las imágenes y las habilidades se mantuvieron visibles.
+- En Chrome DevTools, pestaña Network con el filtro Fetch/XHR, el cambio ES → EN y EN → ES se comprobó sin nuevas peticiones observables bajo ese filtro.
+- Visualización del modal a **375 × 667 px**. Se comprobó el desplazamiento interno y el bloqueo del desplazamiento del `body` mediante `overflow: hidden` mientras el modal permanecía abierto.
+- En `/sandbox/portfolio`, con EN seleccionado, las fechas y las etiquetas del modal de certificaciones permanecieron en español. Algunos textos estáticos compartidos reflejaron la selección de inglés.
+- En `/demo/certifications`, comprobación visual del listado de datos ficticios y de sus etiquetas en español.
+
+#### Incidencias y limitaciones
+
+- **INC-04 - Acceso por teclado a las tarjetas de certificaciones:** las tarjetas son elementos `div` pulsables sin una interacción equivalente mediante teclado. Incidencia preexistente, pendiente de corrección.
+- **INC-05 - Semántica y foco del modal de certificaciones:** el modal carece de semántica explícita de diálogo y de gestión explícita del foco. Incidencia preexistente, pendiente de corrección.
+- Quedan por verificar el cambio de idioma con el modal abierto y el fallback con traducciones parciales de registros reales. También queda pendiente la confirmación individual de los mecanismos de cierre por Escape, botón y clic en el fondo.
+- Los formatos almacenados en los registros reales de Firestore quedan pendientes de comprobación. La compatibilidad de los formatos heredados se comprobó en Node.
+- Los mensajes de consola relacionados con listeners asíncronos quedan pendientes de identificar. Su origen y su relación con esta implementación siguen sin confirmar.
+
+#### Resultado
+
+Implementación técnica y pruebas manuales registradas para el Portfolio Real. El Sandbox y la Demo CMS permanecen en pausa. La propietaria del proyecto aprueba expresamente el cierre de la Fase 4.2 con las incidencias y comprobaciones pendientes recogidas en esta fase.

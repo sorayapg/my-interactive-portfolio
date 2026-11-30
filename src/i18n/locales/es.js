@@ -71,6 +71,13 @@ const es = {
       recent: 'Reciente',
       viewDetails: 'Ver detalles →',
       verify: 'Verificar certificado',
+      modal: {
+        close: 'Cerrar',
+        issued: 'Emitido: {date}',
+        description: 'Descripción',
+        skills: 'Habilidades adquiridas',
+        achievements: 'Logros destacados',
+      },
     },
   },
 };
