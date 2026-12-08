@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useService } from '../../context/ServiceContext';
+import { contactHref, contactLabel, isContactLinkKind, readContactLinks } from '../../utils/contactLinks';
 import {
   ArrowUpIcon,
   ArrowDownIcon,
@@ -105,12 +106,28 @@ const EMPTY_FORM = {
   title: '',
   text: '',
   linesRaw: '',
+  contactLinks: [],
   imageUrl: '',
   imageAlt: '',
   bg: 'bg-white',
   hoverColor: 'hover:bg-pink-200',
   order: 0,
   visible: true,
+};
+
+const CONTACT_TYPES = {
+  email: 'Correo electrónico',
+  phone: 'Teléfono',
+  linkedin: 'LinkedIn',
+  github: 'GitHub',
+  text: 'Texto libre',
+};
+
+const CONTACT_DESTINATION_HINTS = {
+  email: 'correo@ejemplo.com',
+  phone: '+34 600 000 000',
+  linkedin: 'https://www.linkedin.com/in/perfil/',
+  github: 'https://github.com/usuario',
 };
 
 const AdminCoverLetter = () => {
@@ -184,7 +201,8 @@ const AdminCoverLetter = () => {
       type: card.type || 'text',
       title: card.title || '',
       text: card.text || '',
-      linesRaw: (card.lines || []).join('\n'),
+      linesRaw: isDemo ? (card.lines || []).join('\n') : '',
+      contactLinks: !isDemo && card.type === 'contact' ? readContactLinks(card) : [],
       imageUrl: card.imageUrl || '',
       imageAlt: card.imageAlt || '',
       bg: card.bg || 'bg-white',
@@ -201,6 +219,34 @@ const AdminCoverLetter = () => {
     setForm(EMPTY_FORM);
   };
 
+  const addContact = () => {
+    const row = { id: crypto.randomUUID(), kind: 'email', label: '', href: '' };
+    setForm((current) => ({ ...current, contactLinks: [...current.contactLinks, row] }));
+  };
+
+  const changeContact = (id, field, value) => {
+    setForm((current) => ({
+      ...current,
+      contactLinks: current.contactLinks.map((row) => row.id === id ? { ...row, [field]: value } : row),
+    }));
+  };
+
+  const removeContact = (id) => {
+    setForm((current) => ({
+      ...current,
+      contactLinks: current.contactLinks.filter((row) => row.id !== id),
+    }));
+  };
+
+  const moveContact = (index, direction) => {
+    setForm((current) => {
+      const contactLinks = [...current.contactLinks];
+      const [row] = contactLinks.splice(index, 1);
+      contactLinks.splice(index + direction, 0, row);
+      return { ...current, contactLinks };
+    });
+  };
+
   // ── CRUD handlers ─────────────────────────────────────────────────────
   const buildCardData = () => {
     const base = {
@@ -215,6 +261,17 @@ const AdminCoverLetter = () => {
       return { ...base, imageUrl: form.imageUrl, imageAlt: form.imageAlt };
     }
     if (form.type === 'contact') {
+      if (!isDemo) {
+        return {
+          ...base,
+          contactLinks: form.contactLinks.map(({ id, kind, label, href }) => ({
+            id,
+            kind,
+            label: contactLabel(kind, label),
+            href: isContactLinkKind(kind) ? contactHref(kind, href) : (typeof href === 'string' ? href : ''),
+          })),
+        };
+      }
       return {
         ...base,
         lines: form.linesRaw.split('\n').filter((l) => l.trim() !== ''),
@@ -228,18 +285,37 @@ const AdminCoverLetter = () => {
       showMessage('error', '⚠️ El título es obligatorio');
       return;
     }
-    setSaving(true);
     const cardData = buildCardData();
-    if (editingId) {
-      const { error } = await updateCoverLetterCard(editingId, cardData);
-      if (error) showMessage('error', `❌ Error: ${error}`);
-      else showMessage('success', isDemo ? '🎭 Carta actualizada en modo demo' : '✅ Card actualizada');
-    } else {
-      const { error } = await addCoverLetterCard(cardData);
-      if (error) showMessage('error', `❌ Error: ${error}`);
-      else showMessage('success', isDemo ? '🎭 Card añadida en modo demo' : '✅ Card añadida');
+    const isRealContact = !isDemo && form.type === 'contact';
+    if (isRealContact) {
+      const invalidIndex = cardData.contactLinks.findIndex(({ kind, label, href }) =>
+        !label || (isContactLinkKind(kind) && !href)
+      );
+      if (invalidIndex !== -1) {
+        showMessage('error', `Revisa el texto visible y el destino de la fila ${invalidIndex + 1}.`);
+        return;
+      }
     }
-    setSaving(false);
+
+    setSaving(true);
+    try {
+      const { error } = editingId
+        ? await updateCoverLetterCard(editingId, cardData)
+        : await addCoverLetterCard(cardData);
+      if (error) {
+        showMessage('error', `❌ Error: ${error}`);
+        if (isRealContact) return;
+      } else {
+        const message = editingId ? 'Card actualizada' : 'Card añadida';
+        showMessage('success', isDemo ? (editingId ? '🎭 Carta actualizada en modo demo' : '🎭 Card añadida en modo demo') : `✅ ${message}`);
+      }
+    } catch (error) {
+      if (!isRealContact) throw error;
+      showMessage('error', `❌ Error: ${error.message}`);
+      return;
+    } finally {
+      setSaving(false);
+    }
     closeForm();
     loadCards();
   };
@@ -387,7 +463,7 @@ const AdminCoverLetter = () => {
             )}
 
             {/* Líneas de contacto — solo para type=contact */}
-            {form.type === 'contact' && (
+            {form.type === 'contact' && isDemo && (
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Líneas de contacto <span className="text-gray-400 font-normal">(una por línea)</span>
@@ -403,6 +479,61 @@ const AdminCoverLetter = () => {
                   Las líneas que empiecen por "🐱 GitHub:" se renderizan como enlace.
                 </p>
               </div>
+            )}
+
+            {form.type === 'contact' && !isDemo && (
+              <fieldset disabled={saving} className="md:col-span-2 min-w-0 space-y-3">
+                <legend className="mb-1 text-sm font-medium text-gray-700">Datos de contacto</legend>
+                <p className="text-sm text-gray-600">
+                  Completa el destino de cada enlace. Para conservar una línea sin enlace, selecciona Texto libre.
+                </p>
+                {form.contactLinks.map(({ id, kind, label, href }, index) => (
+                  <fieldset key={id} className="grid gap-3 rounded-lg border border-pink-200 p-3 sm:grid-cols-2">
+                    <legend className="px-1 text-sm font-medium text-gray-700">Contacto {index + 1}</legend>
+                    <label className="block text-sm text-gray-700">
+                      Tipo
+                      <select value={kind} onChange={(e) => changeContact(id, 'kind', e.target.value)} className="cms-field mt-1 px-3 py-2 text-sm">
+                        {!Object.hasOwn(CONTACT_TYPES, kind) && <option value={kind}>Tipo heredado (texto)</option>}
+                        {Object.entries(CONTACT_TYPES).map(([value, name]) => (
+                          <option key={value} value={value}>{name}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block text-sm text-gray-700">
+                      Texto visible
+                      <input type="text" value={label} onChange={(e) => changeContact(id, 'label', e.target.value)} className="cms-field mt-1 px-3 py-2 text-sm" />
+                    </label>
+                    {isContactLinkKind(kind) && (
+                      <label className="block text-sm text-gray-700 sm:col-span-2">
+                        Destino
+                        <input
+                          type="text"
+                          inputMode={kind === 'email' ? 'email' : kind === 'phone' ? 'tel' : 'url'}
+                          value={typeof href === 'string' ? href : ''}
+                          onChange={(e) => changeContact(id, 'href', e.target.value)}
+                          placeholder={CONTACT_DESTINATION_HINTS[kind]}
+                          className="cms-field mt-1 px-3 py-2 text-sm"
+                        />
+                      </label>
+                    )}
+                    <div className="flex flex-wrap gap-2 sm:col-span-2">
+                      <button type="button" className="cms-action-btn p-2 disabled:opacity-40" aria-label={`Subir contacto ${index + 1}`} disabled={index === 0} onClick={() => moveContact(index, -1)}>
+                        <ArrowUpIcon className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button type="button" className="cms-action-btn p-2 disabled:opacity-40" aria-label={`Bajar contacto ${index + 1}`} disabled={index === form.contactLinks.length - 1} onClick={() => moveContact(index, 1)}>
+                        <ArrowDownIcon className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button type="button" className="cms-action-btn p-2" aria-label={`Eliminar contacto ${index + 1}`} onClick={() => removeContact(id)}>
+                        <TrashIcon className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </fieldset>
+                ))}
+                <button type="button" className="cms-close-btn inline-flex items-center gap-2 px-4 py-2 font-medium text-sm" onClick={addContact}>
+                  <PlusIcon className="h-4 w-4" aria-hidden="true" />
+                  Añadir contacto
+                </button>
+              </fieldset>
             )}
 
             {/* URL e alt imagen — solo para type=image */}
@@ -496,6 +627,7 @@ const AdminCoverLetter = () => {
             </button>
             <button
               onClick={closeForm}
+              disabled={saving && !isDemo && form.type === 'contact'}
               className="cms-close-btn flex items-center gap-2 px-4 py-2 font-medium text-sm"
             >
               <XMarkIcon className="w-4 h-4" />
@@ -573,7 +705,7 @@ const AdminCoverLetter = () => {
                   </p>
                 )}
                 {card.type === 'contact' && (
-                  <p className="text-sm text-gray-500 mt-0.5">{(card.lines || []).length} línea(s)</p>
+                  <p className="text-sm text-gray-500 mt-0.5">{isDemo ? (card.lines || []).length : readContactLinks(card).length} línea(s)</p>
                 )}
                 {card.type === 'image' && (
                   <p className="text-sm text-gray-500 mt-0.5 truncate">{card.imageUrl}</p>

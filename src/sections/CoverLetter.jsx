@@ -1,6 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { listCoverLetterCards } from '../services/contentService';
 import { useLanguage } from '../i18n/LanguageContext';
+import ContactIcon from '../components/ContactIcon';
+import { contactHref, contactLabel, readContactLinks } from '../utils/contactLinks';
+
+const contactIconColors = {
+  email: 'text-pink-700',
+  phone: 'text-purple-700',
+  linkedin: 'text-blue-700',
+  github: 'text-purple-700',
+};
 
 // Fallback local — se usa solo si Firestore esta vacio o falla
 const CARDS_FALLBACK = [
@@ -44,11 +53,11 @@ const CARDS_FALLBACK = [
   {
     id: 'f6', type: 'contact',
     title: 'Contacto',
-    lines: [
-      'sorayapovedano@outlook.com',
-      '+34 678678678',
-      'LinkedIn: Soraya Povedano',
-      'GitHub: https://github.com/sorayapg',
+    contactLinks: [
+      { id: 'email', kind: 'email', label: 'sorayapovedano@outlook.com', href: 'mailto:sorayapovedano@outlook.com' },
+      { id: 'phone', kind: 'phone', label: '+34 678678678', href: 'tel:+34678678678' },
+      { id: 'linkedin', kind: 'linkedin', label: 'LinkedIn: Soraya Povedano', href: 'https://www.linkedin.com/in/soraya-povedano/' },
+      { id: 'github', kind: 'github', label: 'GitHub: sorayapg', href: 'https://github.com/sorayapg' },
     ],
     bg: 'bg-white', hoverColor: 'hover:bg-indigo-100', order: 6, visible: true,
   },
@@ -91,6 +100,7 @@ const CoverLetter = () => {
     'flex flex-col items-center rounded-2xl border border-gray-300 shadow-md overflow-hidden ' +
     'transition-all duration-300 ease-in-out transform hover:scale-[1.03] ' +
     (card.type === 'image' ? '' : 'p-6 ') +
+    (card.type === 'contact' ? 'max-[360px]:px-3 ' : '') +
     'w-full ' + (card.bg || 'bg-white') + ' ' + (card.hoverColor || '');
 
   const renderContent = (card) => {
@@ -111,22 +121,42 @@ const CoverLetter = () => {
       return (
         <div className="flex flex-col justify-between h-full w-full text-left">
           <h3 className="text-lg font-bold mb-3 text-pink-600">{card.title}</h3>
-          {(card.lines || []).map((line, i) => (
-            <React.Fragment key={i}>
-              {line.startsWith('GitHub:') ? (
-                <a
-                  href={line.replace('GitHub: ', '')}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 hover:underline focus:outline focus:outline-blue-500"
-                >
-                  {line}
-                </a>
-              ) : (
-                <p className="text-gray-700 mb-1">{line}</p>
-              )}
-            </React.Fragment>
-          ))}
+          {readContactLinks(card).map(({ id, kind, label, href }) => {
+            const text = contactLabel(kind, label);
+            if (!text) return null;
+
+            const destination = contactHref(kind, href);
+            const external = kind === 'github' || kind === 'linkedin';
+            const iconColor = Object.hasOwn(contactIconColors, kind) ? contactIconColors[kind] : '';
+            const emailBreak = kind === 'email' && /^[^\s@]+@[^\s@]+$/.test(text) ? text.indexOf('@') : -1;
+            const content = (
+              <>
+                <ContactIcon kind={kind} className={`h-4 w-4 shrink-0 ${iconColor}`} />
+                <span className="min-w-0 break-words">
+                  {emailBreak === -1 ? text : (
+                    <>
+                      {text.slice(0, emailBreak)}
+                      <wbr className="hidden max-[360px]:inline" />
+                      {text.slice(emailBreak)}
+                    </>
+                  )}
+                </span>
+              </>
+            );
+            return destination ? (
+              <a
+                key={id}
+                href={destination}
+                target={external ? '_blank' : undefined}
+                rel={external ? 'noopener noreferrer' : undefined}
+                className="mb-1 flex items-start gap-2 text-blue-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700"
+              >
+                {content}
+              </a>
+            ) : (
+              <p key={id} className="mb-1 flex items-start gap-2 text-gray-700">{content}</p>
+            );
+          })}
         </div>
       );
     }

@@ -628,3 +628,54 @@ Preparar la internacionalización del contenido dinámico de las certificaciones
 #### Resultado
 
 Implementación técnica y pruebas manuales registradas para el Portfolio Real. El Sandbox y la Demo CMS permanecen en pausa. La propietaria del proyecto aprueba expresamente el cierre de la Fase 4.2 con las incidencias y comprobaciones pendientes recogidas en esta fase.
+
+---
+
+## Carta de Presentación Kawaii — Enlaces editables en la tarjeta de contacto
+
+**Fecha:** 08/12/2026
+
+### Objetivo
+
+Separar el texto visible del destino de cada contacto en el CMS Real y mostrar los enlaces en el Portfolio Real. Actuación independiente de la internacionalización. La Fase 4.3 permanece en pausa.
+
+### Cambios realizados
+
+- **CMS Real (`/admin/cover-letter`)**. Editor por filas para añadir, editar, eliminar y reordenar contactos. Cada fila conserva su identificador al editarse y permite gestionar tipo, texto visible y destino. La precarga y la cancelación no guardan cambios. Si falla el guardado, se conserva la edición.
+- **Compatibilidad de datos**. Se añade `contactLinks` con `id`, `kind`, `label` y `href`. Las `lines` originales se conservan. Se admiten registros heredados con y sin emoji, así como líneas de texto libre. Una lista `contactLinks: []` representa una tarjeta vacía. Una etiqueta antigua sin un destino deducible requiere confirmarlo en el editor para convertirse en enlace.
+- **Portfolio Real**. Validación de destinos en el CMS y en el renderizado. Correo con `mailto:`, teléfono con `tel:` y enlaces HTTPS de LinkedIn y GitHub con etiquetas independientes de la URL. Los destinos no válidos se muestran como texto en la vista pública.
+- **Iconografía**. `ContactIcon.jsx` centraliza la selección por `kind` mediante `EnvelopeIcon`, `PhoneIcon` y los SVG de LinkedIn y GitHub extraídos del Footer. Se conservan la paleta pastel y los estilos del Footer. Se reutilizan las dependencias instaladas.
+- **Ajuste responsive**. Hasta 360 px, solo la tarjeta de contacto usa `max-[360px]:px-3` y conserva el padding vertical. La etiqueta de correo ofrece un salto opcional antes de `@` con `<wbr>` en ese rango. `break-words` se mantiene como respaldo para direcciones largas. El tamaño de la tipografía permanece igual.
+- **Alcance**. El Sandbox permanece en pausa y la Demo CMS conserva su editor multilínea. Los identificadores estables permiten incorporar futuras etiquetas bajo `translations.<idioma>.contactLabels`. Las traducciones de la Carta, los servicios y las reglas de Firestore quedan fuera de esta actuación.
+
+### Archivos de la mejora
+
+- Modificados: `src/pages/admin/AdminCoverLetter.jsx`, `src/sections/CoverLetter.jsx` y `src/components/Footer.jsx`.
+- Creados: `src/utils/contactLinks.js` y `src/components/ContactIcon.jsx`.
+
+### Validaciones realizadas
+
+**Pruebas manuales confirmadas por la propietaria**
+
+- Precarga de los contactos antiguos en el CMS Real, edición independiente del texto y el destino, adición y reordenación de filas y cancelación de cambios.
+- Guardado desde el CMS Real y visualización de los datos actualizados en el Portfolio Real.
+- Apertura de los enlaces de correo, LinkedIn y GitHub. Activación del protocolo `tel:` en escritorio.
+- Iconografía coherente con la estética pastel y conservación visual del Footer.
+- Visualización satisfactoria a **320 × 667**, **360 × 800**, **412 × 922 px** y en escritorio. El ajuste corrigió el salto de línea del correo a 320 px conservando el tamaño de letra.
+
+**Pruebas simuladas y comprobaciones técnicas**
+
+- Lectura de registros antiguos, estructurados y mixtos, listas intencionadamente vacías, líneas con y sin emoji, texto libre y tipos desconocidos. Se comprobó el tratamiento de destinos ausentes, ambiguos, inválidos o inseguros y el respaldo local.
+- Simulación del editor con servicios en memoria. Se comprobaron la conservación de identificadores y orden, la ausencia de llamadas de guardado al abrir o cancelar y la conservación de la edición ante fallos. La Demo CMS mantuvo la carga útil de `lines`.
+- Resolución de los cuatro iconos y comparación del HTML del Footer antes y después de la extracción. El HTML coincidió.
+- Build de producción de la mejora inicial ejecutado en memoria. Vite transformó **975 módulos** en **7,21 s** y avisó de la antigüedad de los datos de Browserslist. El lint oficial siguió bloqueado por `--ext` con la configuración plana. El lint alternativo dio **0 errores y 1 aviso preexistente** por `loadCards`.
+- Tras el ajuste responsive se comprobó que Tailwind genera las reglas dentro de `max-width: 360px` y que el HTML conserva el texto completo y el destino `mailto:`. El lint alternativo de `CoverLetter.jsx` dio **0 errores y 0 avisos**.
+
+### Comprobaciones pendientes
+
+- Confirmar en un móvil real que el enlace `tel:` abre el marcador con el número esperado.
+- La eliminación de filas, la lista vacía y la conservación de la edición ante fallos quedan cubiertas por comprobaciones simuladas. El guardado real confirmado corresponde al flujo manual de actualización descrito arriba. El editor de la Demo CMS se comprobó en simulación.
+
+### Resultado
+
+La propietaria aprueba la mejora de la tarjeta de contacto y el ajuste responsive. La comprobación de `tel:` en un móvil real queda pendiente. La Fase 4.3 permanece en pausa.
